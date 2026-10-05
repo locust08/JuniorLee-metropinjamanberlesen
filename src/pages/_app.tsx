@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { useRouter } from 'next/router';
 import posthog from 'posthog-js';
 import '../styles/globals.css'
 import '../styles/main.css';
@@ -13,8 +14,26 @@ declare global {
 }
 
 export default function App({ Component, pageProps }: AppProps) {
+    const router = useRouter();
+
     useEffect(() => {
         let cancelled = false;
+
+        function capturePageview(url = window.location.href) {
+            const currentUrl = new URL(url, window.location.origin).href;
+
+            posthog.capture('$pageview', {
+                $current_url: currentUrl,
+                site_name: siteConfig.name,
+            });
+        }
+
+        function handleRouteChange(url: string) {
+            if (!posthog.__loaded) return;
+            capturePageview(url);
+        }
+
+        router.events.on('routeChangeComplete', handleRouteChange);
 
         async function initializePostHog() {
             let projectToken = process.env.NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN;
@@ -53,15 +72,19 @@ export default function App({ Component, pageProps }: AppProps) {
                 });
             }
 
+            posthog.register({ site_name: siteConfig.name });
+
             window.posthog = posthog;
+            capturePageview();
         }
 
         void initializePostHog();
 
         return () => {
             cancelled = true;
+            router.events.off('routeChangeComplete', handleRouteChange);
         };
-    }, []);
+    }, [router.events]);
 
     return (
         <>

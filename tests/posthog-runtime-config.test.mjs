@@ -56,17 +56,42 @@ test('app initializes PostHog from Worker runtime configuration when build varia
   const effects = [];
   const fetchCalls = [];
   const initCalls = [];
-  const browserWindow = {};
+  const routeHandlers = new Map();
+  const router = {
+    events: {
+      on(event, handler) {
+        routeHandlers.set(event, handler);
+      },
+      off(event, handler) {
+        if (routeHandlers.get(event) === handler) routeHandlers.delete(event);
+      },
+    },
+  };
+  const browserWindow = {
+    location: {
+      href: 'https://www.metropinjamanberlesan.com/',
+      origin: 'https://www.metropinjamanberlesan.com',
+    },
+  };
   const posthog = {
     __loaded: false,
+    captureCalls: [],
+    registerCalls: [],
     init(...args) {
       initCalls.push(args);
       this.__loaded = true;
+    },
+    register(properties) {
+      this.registerCalls.push(properties);
+    },
+    capture(event, properties) {
+      this.captureCalls.push([event, properties]);
     },
   };
   const realRequire = createRequire(appUrl);
   const require = (specifier) => {
     if (specifier === 'react') return { useEffect: (effect) => effects.push(effect) };
+    if (specifier === 'next/router') return { useRouter: () => router };
     if (specifier === 'posthog-js') return { __esModule: true, default: posthog };
     if (specifier === '@/config/site') return { siteConfig: { name: 'Metro Pinjaman Berlesen' } };
     if (specifier === '@/src/components/lead/WhatsAppLeadFormLoader') {
@@ -96,6 +121,7 @@ test('app initializes PostHog from Worker runtime configuration when build varia
     module,
     process: { env },
     require,
+    URL,
     window: browserWindow,
   }, { filename: appPath });
 
@@ -110,4 +136,20 @@ test('app initializes PostHog from Worker runtime configuration when build varia
   assert.equal(initCalls[0][0], 'phc_runtime_test');
   assert.equal(initCalls[0][1].api_host, 'https://us.i.posthog.com');
   assert.equal(browserWindow.posthog, posthog);
+  assert.equal(posthog.registerCalls.length, 1);
+  assert.equal(posthog.registerCalls[0].site_name, 'Metro Pinjaman Berlesen');
+  assert.equal(posthog.captureCalls[0][0], '$pageview');
+  assert.equal(
+    posthog.captureCalls[0][1].$current_url,
+    'https://www.metropinjamanberlesan.com/',
+  );
+  assert.equal(posthog.captureCalls[0][1].site_name, 'Metro Pinjaman Berlesen');
+
+  routeHandlers.get('routeChangeComplete')('/contact-us?source=test');
+  assert.equal(posthog.captureCalls[1][0], '$pageview');
+  assert.equal(
+    posthog.captureCalls[1][1].$current_url,
+    'https://www.metropinjamanberlesan.com/contact-us?source=test',
+  );
+  assert.equal(posthog.captureCalls[1][1].site_name, 'Metro Pinjaman Berlesen');
 });

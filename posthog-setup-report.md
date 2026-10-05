@@ -32,9 +32,13 @@ Error tracking is enabled centrally through `capture_exceptions: true` in `instr
 
 ## Dashboard
 
-[DASHBOARD_URL] https://us.posthog.com/project/503297/dashboard/1927225
+[POSTHOG_PROJECT] Service Website (`621985`)
 
-The dashboard is named **Analytics basics (wizard)** and contains three wizard-tagged insights: daily loan type selections, daily lead form submissions versus errors, and a 14-day ordered funnel from `loan_type_select` to `lead_form_submit`. The insights may be empty until traffic sends events.
+[DASHBOARD_URL] https://us.posthog.com/project/621985/dashboard/2170368
+
+The dashboard is named **Service Website Analytics** and contains three insights: daily loan type selections, daily lead form submissions versus errors, and a 14-day ordered funnel from `loan_type_select` to `lead_form_submit`. The insights may be empty until traffic sends events.
+
+Production Cloudflare Pages and Worker runtime configuration targets this project. The available Doppler service token is read-only, so an administrator must also update `NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN` in the `ai-backend` / `dev` Doppler config before using Doppler to resync this setting.
 
 ## Verification and unresolved items
 

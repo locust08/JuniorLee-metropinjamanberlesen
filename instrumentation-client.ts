@@ -7,6 +7,8 @@ if (projectToken && host) {
   posthog.init(projectToken, {
     api_host: host,
     defaults: '2026-01-30',
+    capture_pageview: false,
+    capture_pageleave: true,
     autocapture: false,
     disable_session_recording: true,
     capture_exceptions: true,
