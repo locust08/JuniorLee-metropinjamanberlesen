@@ -135,8 +135,10 @@ test('booking API succeeds when post-booking notifications fail', async () => {
     ]);
     assert.ok(calls.some((url) => url.includes('/pages')));
     assert.deepEqual(queryPayload.filter, {
-      property: 'Slot Key',
-      rich_text: { equals: '2026-08-15|09:00' },
+      and: [
+        { property: 'Slot Key', rich_text: { equals: '2026-08-15|09:00' } },
+        { property: 'Status', select: { does_not_equal: 'Cancelled' } },
+      ],
     });
     assert.equal(createdPagePayload.parent.database_id, env.NOTION_BOOKING_DATABASE_ID);
     assert.equal(createdPagePayload.properties.Booking.title[0].text.content, 'Metro QA');
@@ -237,6 +239,36 @@ test('booking API returns a safe 500 response for a Notion failure', async () =>
 
     assert.equal(response.status, 500);
     assert.doesNotMatch(JSON.stringify(body), /private detail|Notion/i);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test('booked slots and duplicate checks exclude cancelled bookings', async () => {
+  const originalFetch = globalThis.fetch;
+  const bodies = [];
+  globalThis.fetch = async (url, options = {}) => {
+    if (options.body) bodies.push(options.body);
+    return Response.json({ results: [] });
+  };
+
+  try {
+    await onRequestGet({
+      env,
+      request: new Request('https://metropinjamanberlesen.pages.dev/api/bookings/booked-slots?date=2026-07-24'),
+    });
+    await onRequestPost({
+      env,
+      request: new Request('https://metropinjamanberlesen.pages.dev/api/bookings', {
+        method: 'POST',
+        body: JSON.stringify(validPayload),
+      }),
+    });
+    const queries = bodies.filter((body) => body.includes('"filter"'));
+    assert.ok(queries.length >= 2);
+    for (const body of queries) {
+      assert.match(body, /"Status"[^}]*"does_not_equal":"Cancelled"/);
+    }
   } finally {
     globalThis.fetch = originalFetch;
   }

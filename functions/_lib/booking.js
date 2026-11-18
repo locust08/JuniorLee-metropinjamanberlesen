@@ -188,14 +188,19 @@ export async function notionRequest(config, pathname, options = {}) {
   return response.json();
 }
 
+// Cancelled bookings must free their slot.
+const NOT_CANCELLED_FILTER = { property: 'Status', select: { does_not_equal: 'Cancelled' } };
+
 export async function findActiveBookingBySlot(config, key) {
   requireBookingDatabase(config);
   const result = await notionRequest(config, `/databases/${config.notionDatabaseId}/query`, {
     method: 'POST',
     body: JSON.stringify({
       filter: {
-        property: 'Slot Key',
-        rich_text: { equals: key },
+        and: [
+          { property: 'Slot Key', rich_text: { equals: key } },
+          NOT_CANCELLED_FILTER,
+        ],
       },
       page_size: 1,
     }),
@@ -210,7 +215,7 @@ export async function findActiveBookingsForDate(config, date) {
     method: 'POST',
     body: JSON.stringify({
       filter: {
-        and: preferredSlotDayFilters(date),
+        and: [...preferredSlotDayFilters(date), NOT_CANCELLED_FILTER],
       },
       page_size: 100,
     }),
