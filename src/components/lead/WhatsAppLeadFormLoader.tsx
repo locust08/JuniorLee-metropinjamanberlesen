@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 
 const FORM_ASSET_URL = '/forms/whatsapp-lead-form.html';
-const FORM_INSTANCE_SELECTOR = '[data-lr-initialized="443b4bd3-bf3a-4244-9e88-5735c2fba5f6"]';
+const FORM_INSTANCE_SELECTOR = '[data-lr-initialized="aaf1d30f-47c8-4947-a213-3db551cf65c2"]';
 
 export default function WhatsAppLeadFormLoader() {
   useEffect(() => {
